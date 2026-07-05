@@ -1,0 +1,30 @@
+{
+  "name": "bonsai-lavanderia",
+  "version": "1.0.0",
+  "description": "Bonsai Lavandería — punto de venta para lavanderías y tintorerías (familia Bonsai Systems).",
+  "main": "main.js",
+  "author": "Bonsai Systems",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "server": "node src/server.js",
+    "dev": "node src/server.js",
+    "rebuild:electron": "electron-rebuild -f -w better-sqlite3",
+    "rebuild:node": "npm rebuild better-sqlite3"
+  },
+  "dependencies": {
+    "@tabler/icons-webfont": "^3.17.0",
+    "archiver": "^7.0.1",
+    "better-sqlite3": "^11.8.1",
+    "express": "^4.21.2",
+    "html5-qrcode": "^2.3.8",
+    "pdfkit": "^0.15.1",
+    "qrcode": "^1.5.4",
+    "unzipper": "^0.12.3"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "^4.0.4",
+    "electron": "^33.3.1"
+  }
+}

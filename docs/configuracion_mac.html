@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Runbook · Servidor Lavandería (macOS + PM2)</title>
+<style>
+  :root {
+    --ink: #16140f;
+    --ink-soft: #4a463d;
+    --paper: #f6f3ec;
+    --panel: #fffdf8;
+    --line: #ddd6c6;
+    --steam: #2f6f7a;
+    --steam-deep: #1d4d56;
+    --warn-bg: #fbf0d9;
+    --warn-line: #e0b85c;
+    --warn-ink: #6b4d12;
+    --term-bg: #1a1814;
+    --term-ink: # e8e3d6;
+    --term-ink: #e8e3d6;
+    --term-prompt: #62b8a8;
+    --term-comment: #8a8472;
+    --danger: #a23b2e;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 0 24px 96px;
+  }
+
+  /* ---- Header ---- */
+  header {
+    padding: 64px 0 40px;
+    border-bottom: 3px solid var(--ink);
+    margin-bottom: 8px;
+  }
+  .eyebrow {
+    font-size: 13px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--steam-deep);
+    font-weight: 700;
+    margin-bottom: 18px;
+  }
+  h1 {
+    font-size: clamp(34px, 6vw, 52px);
+    line-height: 1.05;
+    margin: 0 0 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .lede {
+    font-size: 18px;
+    color: var(--ink-soft);
+    max-width: 60ch;
+    margin: 0;
+  }
+  .meta {
+    margin-top: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 28px;
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+  .meta b { color: var(--ink); font-weight: 700; }
+  .meta code {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 1px 7px;
+    border-radius: 5px;
+    font-size: 13px;
+  }
+
+  /* ---- TL;DR card ---- */
+  .tldr {
+    margin: 36px 0 8px;
+    background: var(--steam-deep);
+    color: #f4f1e8;
+    border-radius: 14px;
+    padding: 26px 28px;
+  }
+  .tldr h2 {
+    margin: 0 0 14px;
+    font-size: 15px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #9fd6cf;
+  }
+  .tldr p { margin: 0 0 12px; font-size: 16px; }
+  .tldr p:last-child { margin-bottom: 0; }
+  .tldr code {
+    background: rgba(255,255,255,0.12);
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-size: 14px;
+    color: #d8f0eb;
+  }
+
+  /* ---- Sections ---- */
+  section { margin-top: 56px; }
+  .step-head {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 6px;
+  }
+  .num {
+    font-size: 14px;
+    font-weight: 800;
+    color: #fff;
+    background: var(--steam);
+    min-width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    position: relative;
+    top: 2px;
+  }
+  h2.title {
+    font-size: 26px;
+    margin: 0;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  .step-sub {
+    color: var(--ink-soft);
+    margin: 8px 0 20px 46px;
+    font-size: 16px;
+  }
+  @media (max-width: 560px) {
+    .step-sub { margin-left: 0; }
+  }
+
+  p { margin: 0 0 16px; }
+  .body-block { margin-left: 46px; }
+  @media (max-width: 560px) {
+    .body-block { margin-left: 0; }
+  }
+
+  /* ---- Terminal blocks ---- */
+  .term {
+    background: var(--term-bg);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin: 14px 0 22px;
+    overflow-x: auto;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 14px;
+    line-height: 1.7;
+    position: relative;
+    border: 1px solid #2c2820;
+  }
+  .term .label {
+    position: absolute;
+    top: 0; right: 0;
+    background: #2c2820;
+    color: #b3ab95;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-bottom-left-radius: 8px;
+    font-family: -apple-system, sans-serif;
+    font-weight: 700;
+  }
+  .term pre { margin: 0; white-space: pre; color: var(--term-ink); }
+  .term .c { color: var(--term-comment); }
+  .term .p { color: var(--term-prompt); }
+  .term .p::before { content: "$ "; color: #5a8f86; }
+
+  /* ---- Warning / note callouts ---- */
+  .note {
+    border-left: 4px solid var(--warn-line);
+    background: var(--warn-bg);
+    color: var(--warn-ink);
+    padding: 16px 20px;
+    border-radius: 0 8px 8px 0;
+    margin: 18px 0 22px;
+    font-size: 15px;
+  }
+  .note b { color: #5a3f08; }
+  .note.danger {
+    border-left-color: var(--danger);
+    background: #f9e7e3;
+    color: #7a2c22;
+  }
+  .note.danger b { color: #6a241b; }
+  .note-tag {
+    display: block;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 800;
+    margin-bottom: 6px;
+    opacity: 0.85;
+  }
+
+  code.inline {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 0.92em;
+    font-family: ui-monospace, Menlo, monospace;
+  }
+
+  /* ---- Diagnosis table ---- */
+  .diag {
+    margin: 18px 0;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--panel);
+  }
+  .diag-row {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    border-top: 1px solid var(--line);
+  }
+  .diag-row:first-child { border-top: none; }
+  .diag-row > div { padding: 14px 18px; }
+  .diag-row .sym {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 13px;
+    background: #faf8f1;
+    color: var(--danger);
+    border-right: 1px solid var(--line);
+  }
+  .diag-row .fix { font-size: 15px; }
+  .diag-head > div {
+    background: var(--ink);
+    color: #f4f1e8;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .diag-head .sym { color: #d8cfb8; border-right-color: #333; }
+  @media (max-width: 560px) {
+    .diag-row { grid-template-columns: 1fr; }
+    .diag-row .sym { border-right: none; border-bottom: 1px solid var(--line); }
+  }
+
+  footer {
+    margin-top: 72px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  footer b { color: var(--ink); }
+
+  .kicker {
+    font-weight: 800;
+    color: var(--steam-deep);
+    margin: 26px 0 8px 46px;
+    font-size: 15px;
+    letter-spacing: 0.02em;
+  }
+  @media (max-width: 560px) { .kicker { margin-left: 0; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Runbook · MW SysAdmin</div>
+    <h1>Servidor de la Lavandería<br>en macOS</h1>
+    <p class="lede">Cómo dejar la app Node/Express corriendo sola al encender la Mac, con dominio local y sin perderse al cerrar la consola. Y cómo reconfigurarla cuando se descomponga.</p>
+    <div class="meta">
+      <span><b>App:</b> <code>npm run serve</code></span>
+      <span><b>Puerto:</b> <code>127.0.0.1:4178</code></span>
+      <span><b>Dominio:</b> <code>lavanderia.local</code></span>
+      <span><b>Node:</b> <code>v20</code> (vía NVM)</span>
+      <span><b>Daemon:</b> PM2</span>
+    </div>
+  </header>
+
+  <div class="tldr">
+    <h2>Si solo tienes 30 segundos</h2>
+    <p>El proyecto <b>debe vivir en <code>~/apps/</code></b>, nunca en <code>~/Downloads</code>, <code>~/Desktop</code> ni <code>~/Documents</code> (macOS bloquea esas carpetas al daemon → error <code>EPERM / uv_cwd</code>).</p>
+    <p>El orden mágico para que sobreviva al reinicio es: <code>pm2 start</code> → <code>pm2 startup</code> (y correr la línea con sudo que imprime) → <code>pm2 save</code>.</p>
+    <p>Si <code>pm2</code> "no se encuentra" tras reiniciar, no está roto: solo falta cargar NVM en esa terminal.</p>
+  </div>
+
+  <!-- STEP 1 -->
+  <section>
+    <div class="step-head">
+      <span class="num">1</span>
+      <h2 class="title">Cargar NVM y Node 20</h2>
+    </div>
+    <p class="step-sub">Siempre lo primero. Sin esto, la terminal no encuentra <code class="inline">node</code>, <code class="inline">npm</code> ni <code class="inline">pm2</code>, porque viven dentro de la versión de Node que administra NVM.</p>
+    <div class="body-block">
+      <div class="term">
+        <span class="label">Terminal</span>
+<pre><span class="p">export NVM_DIR="$HOME/.nvm"</span>
+<span class="p">[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"</span>
+<span class="p">nvm use 20</span></pre>
+      </div>
+      <div class="note">
+        <span class="note-tag">Para no repetirlo cada vez</span>
+        Esas dos primeras líneas deben estar en <code class="inline">~/.zshrc</code>. Si ya están, cada terminal nueva trae NVM solo. La <code class="inline">~</code> en teclado español de Mac es <b>Option (⌥) + ñ</b>, o usa <code class="inline">$HOME</code> que es lo mismo.
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section>
+    <div class="step-head">
+      <span class="num">2</span>
+      <h2 class="title">El proyecto vive en ~/apps</h2>
+    </div>
+    <p class="step-sub">La causa #1 de que la app muera tras reiniciar. macOS protege ciertas carpetas (TCC) y el daemon de arranque no puede entrar a ellas.</p>
+    <div class="body-block">
+      <div class="note danger">
+        <span class="note-tag">⚠ Nunca aquí</span>
+        Si el proyecto está en <b>~/Downloads</b>, <b>~/Desktop</b> o <b>~/Documents</b>, a mano funciona pero al reiniciar truena con <code class="inline">EPERM</code> en <code class="inline">uv_cwd</code>. Esa es la señal inconfundible de este problema.
+      </div>
+      <p>Si está en una carpeta prohibida, muévelo:</p>
+      <div class="term">
+        <span class="label">Terminal</span>
+<pre><span class="p">mkdir -p $HOME/apps</span>
+<span class="p">mv $HOME/Downloads/lavanderia $HOME/apps/lavanderia</span>
+<span class="c"># ajusta "lavanderia" al nombre real de la carpeta</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section>
+    <div class="step-head">
+      <span class="num">3</span>
+      <h2 class="title">Arrancar la app con PM2</h2>
+    </div>
+    <p class="step-sub">PM2 mantiene el proceso vivo aunque cierres la consola, y lo reinicia si se cae.</p>
+    <div class="body-block">
+      <div class="term">
+        <span class="label">Terminal</span>
+<pre><span class="c"># instalar PM2 una sola vez (si no lo tienes)</span>
+<span class="p">npm install -g pm2</span>
+
+<span class="c"># desde la carpeta del proyecto</span>
+<span class="p">cd $HOME/apps/lavanderia</span>
+<span class="p">pm2 start npm --name lavanderia -- run serve</span>
+
+<span class="c"># comprobar que quedó "online"</span>
+<span class="p">pm2 list</span>
+<span class="p">curl -I http://127.0.0.1:4178</span></pre>
+      </div>
+      <p>Si <code class="inline">pm2 list</code> muestra <code class="inline">online</code> y el <code class="inline">curl</code> responde, la app ya corre.</p>
+    </div>
+  </section>
+
+  <!-- STEP 4 -->
+  <section>
+    <div class="step-head">
+      <span class="num">4</span>
+      <h2 class="title">Que arranque sola al encender</h2>
+    </div>
+    <p class="step-sub">Tres comandos en orden. El paso de en medio es el que más se olvida.</p>
+    <div class="body-block">
+      <div class="term">
+        <span class="label">Terminal</span>
+<pre><span class="p">pm2 startup</span>
+<span class="c"># ↑ imprime una línea larga que empieza con "sudo env PATH=..."</span>
+<span class="c">#   COPIA Y PEGA ESA LÍNEA EXACTA y ejecútala</span>
+
+<span class="p">pm2 save</span>
+<span class="c"># ↑ graba la lista actual como la que debe revivir en cada boot</span></pre>
+      </div>
+      <div class="note">
+        <span class="note-tag">Clave</span>
+        Sin <code class="inline">pm2 save</code>, aunque el startup esté puesto, PM2 no sabe qué levantar. Y para una Mac de mostrador, activa <b>Inicio de sesión automático</b> (Ajustes → Usuarios y grupos), porque el arranque ocurre al iniciar sesión, no antes.
+      </div>
+      <div class="note danger">
+        <span class="note-tag">Regla de oro</span>
+        Cada vez que cambies algo (mueves la carpeta, cambias el nombre, etc.) tienes que volver a hacer <code class="inline">pm2 save</code>. Es lo que congela la nueva configuración.
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 5 -->
+  <section>
+    <div class="step-head">
+      <span class="num">5</span>
+      <h2 class="title">El dominio lavanderia.local</h2>
+    </div>
+    <p class="step-sub">Para que el cliente entre por nombre y no por IP+puerto.</p>
+    <div class="body-block">
+      <p class="kicker">a) Que el nombre resuelva</p>
+      <div class="term">
+        <span class="label">Terminal</span>
+<pre><span class="p">echo "127.0.0.1 lavanderia.local" | sudo tee -a /etc/hosts</span>
+<span class="p">sudo dscacheutil -flushcache</span>
+<span class="p">sudo killall -HUP mDNSResponder</span></pre>
+      </div>
+      <div class="note">
+        <span class="note-tag">Si carga lento</span>
+        El sufijo <code class="inline">.local</code> a veces mete ~5s de retardo por mDNS en Mac. Si lo notas, cambia a <b>lavanderia.test</b> (mismo procedimiento, sin el conflicto).
+      </div>
+
+      <p class="kicker">b) Quitar el :4178 con nginx (opcional)</p>
+      <p style="margin-left:46px">Si quieres que entren a <code class="inline">http://lavanderia.local</code> sin puerto. Si no te molesta el puerto, sáltate esto.</p>
+      <div class="term">
+        <span class="label">Terminal + archivo</span>
+<pre><span class="p">brew install nginx</span>
+<span class="c"># crear: $(brew --prefix)/etc/nginx/servers/lavanderia.conf</span></pre>
+      </div>
+      <div class="term">
+        <span class="label">lavanderia.conf</span>
+<pre>server {
+    listen 80;
+    server_name lavanderia.local;
+
+    location / {
+        proxy_pass http://127.0.0.1:4178;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}</pre>
+      </div>
+      <div class="term">
+        <span class="label">Terminal</span>
+<pre><span class="p">sudo nginx -t</span>
+<span class="p">sudo brew services start nginx</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- DIAGNOSIS -->
+  <section>
+    <div class="step-head">
+      <span class="num">?</span>
+      <h2 class="title">Cuando algo falla</h2>
+    </div>
+    <p class="step-sub">Diagnóstico rápido por síntoma. Primero siempre: <code class="inline">pm2 logs lavanderia --err --lines 50</code></p>
+    <div class="body-block">
+      <div class="diag">
+        <div class="diag-row diag-head">
+          <div class="sym">Síntoma</div>
+          <div class="fix">Causa y arreglo</div>
+        </div>
+        <div class="diag-row">
+          <div class="sym">pm2: command not found</div>
+          <div class="fix">No está roto. Falta cargar NVM en esa terminal (Paso 1). Revisa que esté en <code class="inline">~/.zshrc</code>.</div>
+        </div>
+        <div class="diag-row">
+          <div class="sym">EPERM · uv_cwd</div>
+          <div class="fix">La carpeta está en zona protegida (Downloads/Desktop/Documents). Muévela a <code class="inline">~/apps</code> (Paso 2), recrea en PM2 y <code class="inline">pm2 save</code>.</div>
+        </div>
+        <div class="diag-row">
+          <div class="sym">npm: command not found<br>env: node: No such file</div>
+          <div class="fix">El daemon arrancó sin Node 20. Recrea la app con NVM cargado y <code class="inline">nvm use 20</code>, luego <code class="inline">pm2 save</code>.</div>
+        </div>
+        <div class="diag-row">
+          <div class="sym">status: errored / stopped</div>
+          <div class="fix">La app murió. Mira el log de error. Casi siempre es uno de los dos de arriba.</div>
+        </div>
+        <div class="diag-row">
+          <div class="sym">curl 127.0.0.1:4178<br>connection refused</div>
+          <div class="fix">Express no escucha aunque PM2 diga online. Revisa <code class="inline">pm2 logs lavanderia --lines 30</code> por si arrancó a medias.</div>
+        </div>
+        <div class="diag-row">
+          <div class="sym">ping lavanderia.local<br>falla</div>
+          <div class="fix">Falta la línea en <code class="inline">/etc/hosts</code> o el caché. Repite el Paso 5a.</div>
+        </div>
+        <div class="diag-row">
+          <div class="sym">la web carga muy lento</div>
+          <div class="fix">Retardo de mDNS por <code class="inline">.local</code>. Cambia el dominio a <code class="inline">.test</code>.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- USEFUL COMMANDS -->
+  <section>
+    <div class="step-head">
+      <span class="num">★</span>
+      <h2 class="title">Comandos que siempre sirven</h2>
+    </div>
+    <div class="body-block">
+      <div class="term">
+        <span class="label">Cheatsheet PM2</span>
+<pre><span class="p">pm2 list</span>                  <span class="c"># ver estado de todo</span>
+<span class="p">pm2 logs lavanderia</span>       <span class="c"># logs en vivo</span>
+<span class="p">pm2 logs lavanderia --err --lines 50</span>  <span class="c"># solo errores</span>
+<span class="p">pm2 describe lavanderia</span>   <span class="c"># detalle (ruta, cwd, etc.)</span>
+<span class="p">pm2 restart lavanderia</span>    <span class="c"># reiniciar tras cambios de código</span>
+<span class="p">pm2 stop lavanderia</span>       <span class="c"># detener</span>
+<span class="p">pm2 delete lavanderia</span>     <span class="c"># borrar de PM2 (para recrear)</span>
+<span class="p">pm2 save</span>                  <span class="c"># grabar estado actual (¡no lo olvides!)</span></pre>
+      </div>
+      <div class="term">
+        <span class="label">Archivos de log en disco</span>
+<pre><span class="p">cat ~/.pm2/logs/lavanderia-error.log</span>
+<span class="p">cat ~/.pm2/logs/lavanderia-out.log</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p><b>Runbook del servidor de la Lavandería</b> · MW SysAdmin · Xalapa, Ver.</p>
+    <p>Orden mental: NVM → carpeta en ~/apps → pm2 start → pm2 startup → pm2 save. Si reinicias y no abre, el log de error te dice qué pasó en una línea.</p>
+  </footer>
+
+</div>
+</body>
+</html>

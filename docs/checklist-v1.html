@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bonsai Lavandería — Checklist v1.0.0</title>
+<style>
+  :root {
+    --bg: #f7fafb;
+    --panel: #ffffff;
+    --ink: #1f2328;
+    --muted: #5b626b;
+    --soft: #8a909a;
+    --line: #e2e8ea;
+    --line-2: #cdd9dd;
+    --brand: #1487a8;        /* aqua Bonsai Lavandería (familia, con identidad propia) */
+    --brand-dark: #0f5d77;
+    --leaf: #5fc7e0;
+    --ok: #15803d;
+    --warn: #b45309;
+    --danger: #b91c1c;
+    --info: #1d4ed8;
+    --code-bg: #eef4f6;
+    --radius: 10px;
+    --mono: ui-monospace, Menlo, Consolas, "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+  }
+
+  header.top {
+    background: linear-gradient(180deg, #0c3f52 0%, #1487a8 100%);
+    color: #fff;
+    padding: 36px 24px 28px;
+  }
+  header.top .inner { max-width: 980px; margin: 0 auto; }
+  header.top h1 { margin: 0 0 6px; font-size: 26px; font-weight: 600; letter-spacing: -0.01em; }
+  header.top .sub { opacity: 0.88; font-size: 14px; }
+
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 24px 80px; }
+
+  .intro {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 18px 22px; margin-bottom: 16px;
+    font-size: 13.5px; color: var(--muted); line-height: 1.6;
+  }
+  .intro strong { color: var(--ink); }
+  .intro .tag {
+    display: inline-block; font-size: 11px; font-weight: 600;
+    padding: 2px 8px; border-radius: 4px;
+    background: #dceef4; color: var(--brand-dark);
+    margin-right: 4px;
+  }
+
+  /* --- Stats --- */
+  .stats {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px 22px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.03);
+    position: sticky;
+    top: 8px;
+    z-index: 5;
+  }
+  .stats-top {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 10px;
+    flex-wrap: wrap; gap: 12px;
+  }
+  .stats-top .count { font-size: 22px; font-weight: 600; color: var(--brand-dark); }
+  .stats-top .count small { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: 6px; }
+  .stats-top .effort { font-size: 13px; color: var(--muted); }
+  .stats-top .effort strong { color: var(--ink); }
+  .stats-bar { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; }
+  .stats-bar > span {
+    display: block; height: 100%;
+    background: linear-gradient(90deg, var(--brand) 0%, var(--leaf) 100%);
+    transition: width 240ms ease;
+  }
+  .stats-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .btn {
+    background: transparent; color: var(--muted);
+    border: 1px solid var(--line-2);
+    padding: 5px 11px; border-radius: 999px;
+    font-size: 12px; cursor: pointer;
+    transition: all 100ms ease;
+  }
+  .btn:hover { color: var(--ink); border-color: var(--brand); }
+  .btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .btn.danger { color: var(--danger); border-color: #f4cccc; }
+  .btn.danger:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+  /* --- Phase --- */
+  .phase {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); margin: 14px 0; overflow: hidden;
+  }
+  .phase-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px; cursor: pointer; user-select: none;
+    background: linear-gradient(180deg, #eef5f7 0%, #f8fbfc 100%);
+    border-bottom: 1px solid var(--line);
+  }
+  .phase-head:hover { background: #ecf4f6; }
+  .phase-head .left { display: flex; align-items: center; gap: 12px; }
+  .phase-head .badge {
+    background: var(--brand); color: #fff;
+    width: 32px; height: 32px; border-radius: 8px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 13px;
+  }
+  .phase-head .badge.done { background: var(--ok); }
+  .phase-head h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--brand-dark); }
+  .phase-head .meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .phase-head .meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .phase-head .right { display: flex; align-items: center; gap: 14px; }
+  .phase-progress { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .phase-progress strong { color: var(--brand-dark); }
+  .chevron { width: 18px; height: 18px; transition: transform 180ms ease; color: var(--soft); }
+  .phase.collapsed .chevron { transform: rotate(-90deg); }
+  .phase-body { padding: 4px 0 6px; }
+  .phase.collapsed .phase-body { display: none; }
+
+  /* --- Item --- */
+  .item {
+    display: grid;
+    grid-template-columns: 32px 60px 1fr auto;
+    gap: 12px;
+    align-items: start;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+    transition: background 100ms ease;
+  }
+  .item:last-child { border-bottom: none; }
+  .item:hover { background: #f6fafb; }
+  .item.done { background: #f3fbf6; }
+  .item.done:hover { background: #ecf8f1; }
+  .item.done .title { text-decoration: line-through; color: var(--soft); }
+  .item.done .desc { color: var(--soft); }
+  .item.locked { background: #f7fbfc; }
+  .item.locked .title { color: var(--muted); }
+  .item .cb-wrap { padding-top: 1px; }
+  .item .cb {
+    width: 18px; height: 18px;
+    border: 1.5px solid var(--line-2);
+    border-radius: 4px;
+    background: var(--panel);
+    display: inline-block;
+    cursor: pointer;
+    position: relative;
+    transition: all 120ms ease;
+  }
+  .item.done .cb { background: var(--ok); border-color: var(--ok); }
+  .item.done .cb::after {
+    content: ''; position: absolute;
+    left: 5px; top: 1px;
+    width: 5px; height: 10px;
+    border: solid #fff; border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
+  .item .id {
+    font-family: var(--mono); font-size: 11px;
+    color: var(--brand-dark); background: #ddeef3;
+    padding: 2px 6px; border-radius: 4px;
+    text-align: center; font-weight: 600;
+    height: fit-content; margin-top: 1px;
+  }
+
+  .item .body .title { font-weight: 500; font-size: 14px; margin-bottom: 3px; }
+  .item .body .desc { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+  .item .meta-right {
+    display: flex; gap: 6px; align-items: center;
+    flex-wrap: wrap; justify-content: flex-end;
+  }
+
+  .pill {
+    display: inline-block; padding: 2px 9px;
+    border-radius: 999px; font-size: 10.5px;
+    font-weight: 600; letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+  .pill.eff { background: #eef4f6; color: var(--muted); }
+  .pill.prio-high { background: #fee2e2; color: #991b1b; }
+  .pill.prio-med { background: #fef3c7; color: #92400e; }
+  .pill.prio-low { background: #e5e7eb; color: #4b5563; }
+  .pill.dep {
+    background: transparent; color: var(--muted);
+    border: 1px solid var(--line-2);
+    font-family: var(--mono); font-size: 10px;
+  }
+  .pill.lock { background: #fff8eb; color: var(--warn); border: 1px solid #f3d99c; }
+  .pill.star { background: #dceef4; color: var(--brand-dark); }
+
+  .deps-row {
+    grid-column: 3 / 4; margin-top: 6px;
+    display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+    font-size: 11px; color: var(--muted);
+  }
+  .deps-row .deps-label {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--soft);
+  }
+
+  footer {
+    margin-top: 32px; padding-top: 16px;
+    border-top: 1px solid var(--line);
+    color: var(--muted); font-size: 12.5px;
+  }
+  footer a { color: var(--brand); text-decoration: none; }
+  footer ul { padding-left: 20px; margin: 10px 0; }
+  footer li { margin: 4px 0; }
+
+  @media print {
+    header.top { background: #fff !important; color: var(--ink) !important; }
+    header.top h1 { color: var(--brand-dark); }
+    header.top .sub { color: var(--muted); }
+    .stats { position: static; }
+    .stats-actions { display: none; }
+    .phase { break-inside: avoid; }
+    .phase.collapsed .phase-body { display: block !important; }
+    .item { break-inside: avoid; cursor: default; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+
+  @media (max-width: 720px) {
+    .item { grid-template-columns: 28px 56px 1fr; }
+    .item .meta-right { grid-column: 1 / -1; justify-content: flex-start; padding-left: 100px; }
+    .deps-row { grid-column: 1 / -1; padding-left: 100px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="inner">
+    <h1>Bonsai Lavandería — Checklist v1.0.0</h1>
+    <div class="sub">
+      Plan de construcción del <strong>punto de venta para lavanderías y tintorerías</strong>:
+      una <strong>aplicación de escritorio independiente para Windows</strong> (Electron, offline, con su propio
+      instalador <code>.exe</code>). Entrada de ropa, seguimiento de órdenes, cobro, ticket con QR impreso en
+      <strong>miniprinter térmica</strong> e indicadores del día.
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="intro">
+    <span class="tag">CONTEXTO</span> Punto de venta <strong>específico para lavanderías/tintorerías de barrio</strong>.
+    <strong>Software independiente</strong>: aplicación de escritorio Windows con Electron, offline, base SQLite local,
+    su propio instalador <code>.exe</code> y flujo de captura pensado para el mostrador. No depende de ningún otro producto.
+    <br><br>
+    <span class="tag">TARGET</span> Lavandería o tintorería chica de barrio. <strong>1–2 personas en el mostrador.</strong>
+    Reciben prendas, las procesan, cobran y entregan. Sin facturación CFDI, sin contador, sin inventario complejo.
+    Lo que necesitan: registrar la orden en segundos, no perder prendas y saber cuánto se vendió hoy.
+    <br><br>
+    <span class="tag">PLATAFORMA</span> <strong>App de escritorio Windows (Electron)</strong> con su propio <code>.exe</code>,
+    base de datos SQLite local y respaldo a carpeta. Impresión de ticket en <strong>miniprinter térmica 58/80mm</strong>.
+    Producto autónomo, sin dependencias de licenciamiento ni de otros productos.
+    <br><br>
+    <span class="tag">PIEZAS ESTRELLA</span> El mostrador maneja <strong>dos procesos: ENTRADA y SALIDA</strong>.
+    (1) <strong>Entrada de ropa en 2 toques</strong> — cliente (se crea al vuelo si no existe), servicio, peso/cantidad,
+    fecha prometida y listo, con <strong>ticket impreso que incluye un código QR</strong>.
+    (2) <strong>Salida por escaneo de QR</strong> — se escanea el QR del ticket para abrir la orden exacta, confirmar las prendas,
+    cobrar el saldo y entregar. (3) <strong>Tablero de seguimiento</strong> Recibida → En proceso → Lista → Entregada,
+    sin perder ninguna orden. (4) <strong>Cobro con abono (anticipo) o liquidado</strong> claro, más el corte de caja del día.
+    <br><br>
+    <span class="tag">NO ENTRA EN v1</span> Facturación CFDI · inventario de insumos · multi-sucursal · nómina ·
+    app móvil para el cliente · notificación automática por WhatsApp/SMS · cobro con terminal bancaria integrada ·
+    programa de lealtad. <strong>Todo eso es v1.5+ o v2.</strong>
+  </div>
+
+  <!-- ============= STATS PANEL ============= -->
+  <div class="stats">
+    <div class="stats-top">
+      <div>
+        <span class="count" id="stat-count">0<small>/ <span id="stat-total">0</span> tareas completadas</small></span>
+      </div>
+      <div class="effort">
+        Esfuerzo restante: <strong id="stat-effort">— h</strong>
+        <span id="stat-effort-pct" style="color:var(--soft);"></span>
+      </div>
+    </div>
+    <div class="stats-bar"><span id="stat-bar" style="width:0%"></span></div>
+
+    <div class="stats-actions">
+      <button class="btn active" data-filter="all">Todas</button>
+      <button class="btn" data-filter="pending">Pendientes</button>
+      <button class="btn" data-filter="done">Completadas</button>
+      <button class="btn" data-filter="must">Solo críticas (alta)</button>
+      <button class="btn" data-filter="unlocked">Listas para empezar</button>
+      <span style="flex:1;"></span>
+      <button class="btn" id="btn-expand">Expandir todo</button>
+      <button class="btn" id="btn-collapse">Colapsar todo</button>
+      <button class="btn danger" id="btn-reset">Reset</button>
+    </div>
+  </div>
+
+  <!-- ============= PHASES ============= -->
+  <div id="phases"></div>
+
+  <footer>
+    <p>
+      Esfuerzo total estimado: <strong id="effort-total">— h</strong> ≈ <strong id="effort-days">— días</strong> de trabajo focalizado.
+      Asumiendo dedicación de 6 horas reales por día.
+    </p>
+
+    <p style="margin-top: 18px;"><strong>Roadmap futuro (no v1):</strong></p>
+    <ul>
+      <li><strong>v1.5</strong> — Notificación al cliente por WhatsApp/SMS cuando la orden está lista (link manual y plantilla). Catálogo de prendas con precios por pieza (camisa, pantalón, vestido, edredón). Etiquetas/códigos por prenda para no confundir lotes. Reimpresión y reportes por rango de fechas.</li>
+      <li><strong>v2.0</strong> — Programa de lealtad y promociones (3x2, descuento por volumen). Cobro con terminal bancaria integrada. Multi-sucursal con base consolidada. Tablero del dueño desde el celular. <em>(El QR para identificar la orden al entregar se adelanta a v1.)</em></li>
+      <li><strong>v2.5+</strong> — Facturación CFDI 4.0 (SAT) opcional. Control de insumos (detergente, bolsas, ganchos) con alertas de reabasto. Rutas de recolección y entrega a domicilio.</li>
+    </ul>
+
+    <p style="margin-top: 18px;">
+      <strong>Bonsai Lavandería</strong> es un producto <strong>independiente</strong>: aplicación de escritorio para Windows
+      (Electron), offline, con base SQLite local, respaldo a carpeta, su propio instalador <code>.exe</code> e impresión en
+      miniprinter térmica. No depende de licenciamiento ni de ningún otro producto.
+    </p>
+  </footer>
+
+</div>
+
+<script>
+// ============================================================
+//  DATA — listado de fases y tareas para Bonsai Lavandería v1.0.0
+// ============================================================
+const PHASES = [
+  // ========================================================================
+  {
+    id: 'f1',
+    title: 'Fundación: arquitectura y almacenamiento',
+    why: 'Sentar la base que permite portabilidad, migraciones forward-only y exportación como .blav. Se hereda el patrón de Bonsai PM/FC con adaptaciones.',
+    items: [
+      { id: 'FN1', t: 'Stack y server local',
+        d: 'Electron + Express + SQLite (better-sqlite3) + HTML/CSS/JS vanilla, sin build step. Mismo patrón de Bonsai FC: createApp() reusable en modo standalone (npm start) y embebido en Electron. Cache no-store en /api. Persistir el puerto local en .bonsai-port para preservar el origin del BrowserWindow entre relaunches (preserva localStorage del renderer).',
+        h: 6, p: 'high' },
+      { id: 'FN2', t: 'Storage por instalación + base única',
+        d: 'UNA SOLA SQLite por instalación (una lavandería = una base). Estructura: storage/bonsai-lav.db + storage/files/ (logos, tickets PDF) + storage/meta.json (cache informativo) + storage/preferences.json (config local: datos del negocio, impresora). La portabilidad se da exportando el .blav completo.',
+        h: 5, p: 'high' },
+      { id: 'FN3', t: 'Versionado en tres dimensiones',
+        d: 'src/version.js separa APP_VERSION (semver, mostrado al usuario), CURRENT_SCHEMA_VERSION (entero, para migraciones) y FORMAT_VERSION (entero, para el .blav). Mismas reglas que PM/FC: migración forward-only, una vez publicada nunca se edita, dentro de transacción, rechazar .blav con schema mayor que la app.',
+        h: 2, p: 'high', deps: ['FN1'] },
+      { id: 'FN4', t: 'Motor de migraciones',
+        d: 'src/migrations/registry.js + runner.js: idéntico patrón a PM/FC. 001_initial.js carga el esquema completo desde schema.js. Una migración por transacción. _meta.schema_version se actualiza al terminar cada una. getMeta/setMeta para el control de versión interno.',
+        h: 6, p: 'high', deps: ['FN3'] },
+      { id: 'FN5', t: 'Formato .blav (Bonsai Lavandería) — exportar e importar',
+        d: 'Análogo al .bfc: ZIP con manifest.json (format_version, schema_version, app_version, checksum sha256), bonsai-lav.db y files/. Export: wal_checkpoint TRUNCATE → calcular sha256 → empaquetar → descargar. Import: verificar manifest, rechazar si schema > soportado, extraer, verificar checksum, correr migraciones pendientes. Para mover la instalación de PC a PC.',
+        h: 12, p: 'high', deps: ['FN4'] }
+    ]
+  },
+
+  // ========================================================================
+  {
+    id: 'f2',
+    title: 'Esquema de datos del negocio',
+    why: 'Modelar las entidades core de una lavandería: clientes, catálogo de servicios, órdenes, prendas de la orden, pagos, estados/eventos y folios.',
+    items: [
+      { id: 'SC1', t: 'Esquema completo (tablas core + _meta)',
+        d: 'src/db/schema.js: _meta (clave/valor), customers, services (catálogo de precios), orders, order_items (prendas/líneas de la orden), payments, order_events (timeline auditable de estados), counters (folio secuencial). Convenciones: soft delete con archived, cascada FK, fechas en UTC, stored_path relativo a storage/.',
+        h: 10, p: 'high', deps: ['FN4'] },
+      { id: 'SC2', t: 'Clientes',
+        d: 'Tabla customers: id, name (obligatorio), phone, notes (observaciones), archived, created_at, updated_at. Mínimo viable del requerimiento: Nombre, Teléfono, Observaciones. Índice por phone y por name para la consulta rápida. Soft delete para no romper el historial de órdenes.',
+        h: 4, p: 'high', deps: ['SC1'] },
+      { id: 'SC3', t: 'Catálogo de productos/servicios con precio',
+        d: 'Tabla services: id, name, kind (lavado | lavado_planchado | planchado | tintoreria), pricing_mode (por_kilo | por_pieza | por_servicio), unit_price (precio por kilo, por pieza o precio fijo del servicio), active, order_index. DEFINICIÓN CLAVE acordada con el cliente: cada tipo de ropa/servicio dice CÓMO se cobra — por peso (ej. lavado $/kg), por pieza (ej. planchado $/camisa) o servicio fijo. Seed inicial con los tipos del requerimiento + precio editable. El precio se toma de aquí al armar la orden, editable por línea (un edredón cuesta distinto).',
+        h: 6, p: 'high', deps: ['SC1'] },
+      { id: 'SC4', t: 'Órdenes (entidad central)',
+        d: 'Tabla orders: id, folio (único, secuencial), qr_token (token único e impredecible que va en el QR del ticket y abre la salida), customer_id, received_at (fecha de entrada), promised_at (fecha prometida de entrega), status (received | in_process | ready | delivered), total, advance (abono/anticipo), balance (saldo = total − pagado), pieces_count (cantidad de prendas), total_weight (peso total en kg, si aplica), notes, delivered_at, archived. balance, total y total_weight se recalculan desde order_items y payments.',
+        h: 8, p: 'high', deps: ['SC1', 'SC2'] },
+      { id: 'SC5', t: 'Prendas / líneas de la orden (por peso o por pieza)',
+        d: 'Tabla order_items: id, order_id, service_id, description (ej. "3 camisas blancas"), pricing_mode (por_kilo | por_pieza | por_servicio), qty (piezas), weight (kg, cuando se cobra por peso), unit_price (precio por kilo o por pieza), subtotal (= weight×unit_price o qty×unit_price), notes. La suma de subtotales = total; qty alimenta pieces_count; weight alimenta total_weight. Editable mientras la orden no esté entregada.',
+        h: 7, p: 'high', deps: ['SC4', 'SC3'] },
+      { id: 'SC6', t: 'Pagos (anticipo + liquidación)',
+        d: 'Tabla payments: id, order_id, amount, method (cash | card | transfer), paid_at, notes. Una orden puede tener varios pagos (anticipo al recibir + liquidación al entregar). saldo = total − SUM(payments.amount). Sirve para el corte de caja del día por método.',
+        h: 5, p: 'high', deps: ['SC4'] },
+      { id: 'SC7', t: 'Estados y eventos (auditoría)',
+        d: 'Tabla order_events: id, order_id, type (created | status_changed | payment | edited | printed | delivered), from_status, to_status, note, created_at. Bitácora de cada orden: cuándo se recibió, cuándo pasó a proceso, cuándo se cobró, cuándo se entregó. Da confianza y permite reconstruir qué pasó con una prenda.',
+        h: 4, p: 'med', deps: ['SC4'] },
+      { id: 'SC8', t: 'Folio secuencial',
+        d: 'Tabla counters (o función): genera el folio de la orden de forma atómica y consecutiva (ej. 0001, 0002…). Prefijo configurable en preferencias. Nunca se reutiliza ni se salta. Es el número que va en el ticket y por el que el cliente pregunta.',
+        h: 3, p: 'high', deps: ['SC4'] }
+    ]
+  },
+
+  // ========================================================================
+  {
+    id: 'f3',
+    title: 'API REST',
+    why: 'Capa de servidor que consume la SPA. Reusa el patrón de PM/FC: endpoints por dominio, logEvent automático en mutaciones críticas.',
+    items: [
+      { id: 'AP1', t: 'About + preferencias del negocio',
+        d: 'GET /api/about (versión app/schema/format). GET/PUT /api/preferences: nombre del negocio, dirección, teléfono, logo, moneda (símbolo/abreviatura), prefijo de folio, ancho de impresora (58/80mm), días default de entrega, leyenda del ticket. POST /api/preferences/check-path para validar carpeta de respaldo.',
+        h: 5, p: 'high', deps: ['FN1'] },
+      { id: 'AP2', t: 'Clientes CRUD + búsqueda',
+        d: 'GET /api/customers?search=&include_archived= (busca por nombre o teléfono). POST/PATCH/DELETE (soft delete). GET /api/customers/:id incluye historial de órdenes. Crear cliente al vuelo desde el alta de orden devuelve el id para enlazar.',
+        h: 5, p: 'high', deps: ['SC2'] },
+      { id: 'AP3', t: 'Servicios CRUD (catálogo de precios)',
+        d: 'GET /api/services?active=. POST/PATCH/DELETE. POST /api/services/seed reseembra los 4 tipos base (idempotente). Reordenable. El mostrador edita precios aquí sin tocar código.',
+        h: 4, p: 'high', deps: ['SC3'] },
+      { id: 'AP4', t: 'Órdenes CRUD + filtros',
+        d: 'GET /api/orders con filtros: status, customer_id, date_from, date_to, search (folio/nombre/teléfono), overdue (atrasadas), paginación. POST crea la orden completa (cliente + líneas + anticipo) en una transacción y devuelve folio. PATCH edita cabecera. GET /api/orders/:id devuelve cabecera + líneas + pagos + eventos.',
+        h: 12, p: 'high', deps: ['SC4', 'SC5'] },
+      { id: 'AP5', t: 'Líneas de orden (prendas)',
+        d: 'POST/PATCH/DELETE /api/orders/:id/items. Al cambiar líneas, recalcular total, pieces_count y balance de la orden en la misma transacción. Bloqueado cuando la orden está delivered.',
+        h: 5, p: 'high', deps: ['AP4'] },
+      { id: 'AP6', t: 'Cambio de estado de la orden',
+        d: 'POST /api/orders/:id/status con el nuevo estado. Valida transiciones (received→in_process→ready→delivered, con reversa permitida salvo desde delivered). Registra order_event. Pasar a delivered exige saldo en cero (o confirmación explícita de entrega con saldo).',
+        h: 6, p: 'high', deps: ['AP4', 'SC7'] },
+      { id: 'AP7', t: 'Cobro / pagos',
+        d: 'POST /api/orders/:id/payments (monto, método): registra anticipo o liquidación, recalcula balance, audita. GET devuelve pagos de la orden. DELETE corrige un pago mal capturado (auditado). Validar que no se pague de más.',
+        h: 5, p: 'high', deps: ['SC6', 'AP4'] },
+      { id: 'AP8', t: 'Búsqueda rápida (folio / nombre / teléfono)',
+        d: 'GET /api/search?q= devuelve órdenes y clientes que coinciden por folio exacto, nombre o teléfono. Resultado compacto: folio, cliente, estado, saldo, fecha prometida. Es el endpoint que alimenta la barra de Consulta rápida.',
+        h: 5, p: 'high', deps: ['AP4'] },
+      { id: 'AP9', t: 'Dashboard',
+        d: 'GET /api/dashboard?date=: órdenes recibidas hoy, órdenes pendientes por estado (en proceso / listas sin recoger / atrasadas), ventas del día (SUM payments del día, por método) y ventas del mes. Devuelve JSON listo para las tarjetas del tablero.',
+        h: 7, p: 'high', deps: ['SC4', 'SC6'] },
+      { id: 'AP10', t: 'Ticket (datos + PDF con QR)',
+        d: 'GET /api/orders/:id/ticket devuelve el payload del ticket (negocio, folio, qr_token, cliente, fecha de entrada, líneas, peso, cantidad, total, abono, saldo, fecha de entrega). POST /api/orders/:id/ticket/pdf genera PDF tamaño rollo (58/80mm) con PDFKit incluyendo el código QR para reimprimir o guardar. Audita el evento printed.',
+        h: 8, p: 'high', deps: ['AP4'] },
+      { id: 'AP11', t: 'Exportación .blav + corte de caja',
+        d: 'GET /api/export descarga .blav. GET /api/reports/cashcut?date= devuelve el corte del día (órdenes, prendas, ingresos por método, saldos pendientes). POST opcional para PDF/CSV del corte. Auditoría en order_events / un log de caja.',
+        h: 8, p: 'high', deps: ['AP9', 'FN5'] },
+      { id: 'AP12', t: 'Resolver QR a orden (salida)',
+        d: 'GET /api/orders/by-qr/:token devuelve la orden que corresponde al qr_token escaneado (cabecera + líneas + pagos + estado), o 404 si no existe. Es el endpoint que alimenta el flujo de Salida por escaneo del ticket. Token impredecible para que no se pueda adivinar.',
+        h: 3, p: 'high', deps: ['AP4'] }
+    ]
+  },
+
+  // ========================================================================
+  {
+    id: 'f4',
+    title: 'UI base y design system',
+    why: 'Layout consistente con la familia Bonsai (bordes 0.5px, densidad 14px, Tabler, fuente del sistema, primario aqua). Sin framework frontend. Pensado para mostrador con mouse o pantalla táctil.',
+    items: [
+      { id: 'UI1', t: 'Layout topbar + sidebar + canvas central',
+        d: 'index.html con estructura de la familia: topbar con nombre del negocio, barra de Consulta rápida siempre visible, botones Exportar, Preferencias, Feedback, Acerca de. Sidebar: Tablero, Entrada de ropa (nueva orden), Salida (escanear QR), Órdenes, Clientes, Productos/Servicios. Botones prominentes "Entrada" y "Salida" siempre a la mano.',
+        h: 8, p: 'high', deps: ['FN1'] },
+      { id: 'UI2', t: 'Design system aplicado',
+        d: 'CSS de la familia: bordes 0.5px, densidad 14px base, iconos Tabler, fuente del sistema. Color primario aqua (#1487a8) para identidad propia del giro lavandería dentro de la familia Bonsai. Objetivos táctiles grandes (botones ≥ 40px) para uso en mostrador.',
+        h: 5, p: 'high', deps: ['UI1'] },
+      { id: 'UI3', t: 'Sistema de modales (reusa PM/FC)',
+        d: 'Adaptar Modals.* de PM/FC: _open(), close(), promptText(), confirm(). Estilo idéntico (border-radius, animaciones, ESC cierra). Base para alta de orden, cobro y edición.',
+        h: 2, p: 'high' },
+      { id: 'UI4', t: 'Barra de Consulta rápida global',
+        d: 'Input siempre visible en el topbar (atajo / o Ctrl+K): teclear folio, nombre o teléfono y ver resultados al instante. Es la acción #1 del mostrador cuando el cliente llega a recoger. Enter abre la orden si hay match único.',
+        h: 6, p: 'high', deps: ['AP8'] },
+      { id: 'UI5', t: 'Atajos de teclado',
+        d: 'N nueva orden, / o Ctrl+K buscar, Esc cierra modales, Enter confirma, F2 cobrar la orden abierta. Documentados en Acerca de. Pensados para no soltar el teclado en hora pico.',
+        h: 3, p: 'med', deps: ['UI3'] }
+    ]
+  },
+
+  // ========================================================================
+  {
+    id: 'f5',
+    title: 'Clientes',
+    why: 'El cliente es la puerta de toda orden. Alta en segundos, búsqueda instantánea por teléfono y un historial para reconocer al de siempre.',
+    items: [
+      { id: 'CL1', t: 'Vista lista de clientes',
+        d: 'Tabla con nombre, teléfono, # de órdenes, última visita. Buscador arriba (nombre/teléfono). Filtro de activos/archivados. Click abre el detalle. Densa y rápida con miles de registros.',
+        h: 5, p: 'high', deps: ['AP2', 'UI1'] },
+      { id: 'CL2', t: 'Alta / edición rápida de cliente',
+        d: 'Modal con los 3 campos del requerimiento: Nombre (obligatorio), Teléfono, Observaciones. Validación mínima, guardar con Enter. Detecta teléfono duplicado y ofrece usar el cliente existente.',
+        h: 4, p: 'high', deps: ['CL1', 'UI3'] },
+      { id: 'CL3', t: 'Detalle de cliente con historial',
+        d: 'Ficha del cliente: datos + observaciones + lista de sus órdenes (folio, fecha, estado, total, saldo). Botón "Nueva orden para este cliente" que precarga el alta. Muestra saldo pendiente acumulado si tiene órdenes sin liquidar.',
+        h: 5, p: 'high', deps: ['CL1', 'AP4'] },
+      { id: 'CL4', t: 'Crear cliente al vuelo desde la orden',
+        d: 'En el alta de orden, si el cliente no existe: campo de búsqueda con botón "+ Nuevo" inline que crea el cliente sin salir del flujo y lo enlaza. Cero fricción: la mayoría de altas de cliente nacen aquí.',
+        h: 3, p: 'high', deps: ['CL2'] }
+    ]
+  },
+
+  // ========================================================================
+  {
+    id: 'f6',
+    title: 'Entrada de ropa — recepción y alta de orden (CRÍTICO)',
+    why: 'Primer proceso del mostrador. Si registrar una orden toma más de unos segundos, en hora pico no se usa. Esta es la fricción que mata el producto. Es la pieza estrella.',
+    items: [
+      { id: 'RE1', t: 'Flujo de nueva orden (vista/modal)',
+        d: 'Botón "Nueva orden" o atajo N abre el flujo: 1) cliente, 2) prendas/servicios, 3) fechas y total, 4) anticipo opcional, 5) guardar e imprimir. Todo en una pantalla, sin pasos innecesarios. Default fecha de recepción: hoy.',
+        h: 10, p: 'high', deps: ['AP4', 'UI3'] },
+      { id: 'RE2', t: 'Selección de cliente (buscar o crear)',
+        d: 'Campo de búsqueda por nombre/teléfono con autocompletar. Si existe, lo selecciona; si no, botón "+ Nuevo" crea al vuelo (CL4). Muestra observaciones del cliente al seleccionarlo (ej. "no usar suavizante").',
+        h: 5, p: 'high', deps: ['RE1', 'CL4'] },
+      { id: 'RE3', t: 'Agregar prendas: por peso o por pieza',
+        d: 'Por línea: tipo de servicio (Lavado / Lavado y planchado / Planchado / Tintorería). Según el modo del catálogo: si es POR KILO, capturar el PESO (kg) y el precio/kg autollena; si es POR PIEZA, capturar cantidad; si es SERVICIO, precio fijo. Descripción libre y precio editable. Botón "+ agregar línea" para varias prendas/servicios en una orden. Subtotal por línea visible (peso×precio o cantidad×precio).',
+        h: 9, p: 'high', deps: ['RE1', 'AP5'] },
+      { id: 'RE4', t: 'Peso total, cantidad de prendas y total automático',
+        d: 'La app suma el peso total (kg), la cantidad de prendas (pieces_count) y el total de la orden conforme se agregan líneas. Total grande y visible. Precio editable por línea. Sin que el mostrador sume a mano.',
+        h: 4, p: 'high', deps: ['RE3'] },
+      { id: 'RE5', t: 'Fecha prometida de entrega',
+        d: 'Selector de fecha prometida con sugerencia automática (hoy + N días configurable en preferencias, ej. +2). Atajos rápidos: mañana / 2 días / 3 días. Es el dato que el cliente más pregunta y el que dispara las alertas de atraso.',
+        h: 4, p: 'high', deps: ['RE1'] },
+      { id: 'RE6', t: 'Observaciones de la orden',
+        d: 'Campo de notas de la orden (manchas, color, instrucciones especiales) y notas por línea/prenda. Se imprimen en el ticket y se ven en el seguimiento. Evita reclamos ("la mancha ya venía").',
+        h: 3, p: 'med', deps: ['RE3'] },
+      { id: 'RE7', t: 'Abono (anticipo) o liquidado al recibir',
+        d: 'Al recibir, el cliente puede dejar un ABONO (pago parcial) o LIQUIDAR todo. Campo de monto con método de pago y atajos "Abono" / "Liquidar todo". Registra el payment y deja el saldo calculado. Muestra "Pagado $X · Saldo $Y" antes de guardar.',
+        h: 4, p: 'high', deps: ['RE4', 'AP7'] },
+      { id: 'RE8', t: 'Guardar e imprimir ticket con QR en un paso',
+        d: 'Botón "Guardar e imprimir" crea la orden (estado Recibida), genera el folio y el qr_token, y lanza la impresión del ticket CON su código QR. Botón secundario "Guardar sin imprimir". Tras guardar, vuelve listo para la siguiente orden (racha de captura).',
+        h: 5, p: 'high', deps: ['RE7', 'AP10'] }
+    ]
+  },
+
+  // ========================================================================
+  {
+    id: 'f7',
+    title: 'Seguimiento de órdenes',
+    why: 'El corazón operativo: que ninguna prenda se pierda ni se atore. Estados simples y visibles de un vistazo.',
+    items: [
+      { id: 'SE1', t: 'Tablero de estados (kanban)',
+        d: 'Cuatro columnas: Recibida → En proceso → Lista para entrega → Entregada. Cada tarjeta: folio, cliente, # prendas, fecha prometida, saldo. Conteo por columna. Vista por default de la operación diaria. Entregadas se colapsan/archivan tras el día.',
+        h: 10, p: 'high', deps: ['AP4', 'UI1'] },
+      { id: 'SE2', t: 'Cambio de estado en un toque',
+        d: 'Avanzar de estado con un botón en la tarjeta (o drag entre columnas). Registra el evento y la hora. Reversa permitida (corregir un error) salvo desde Entregada. Confirmación al pasar a Entregada.',
+        h: 6, p: 'high', deps: ['SE1', 'AP6'] },
+      { id: 'SE3', t: 'Lista de órdenes con filtros',
+        d: 'Vista de tabla alternativa al kanban: filtros por estado, rango de fecha, cliente, atrasadas, con saldo. Columnas: folio, cliente, recibida, prometida, estado, total, saldo. Para buscar y trabajar en lote.',
+        h: 7, p: 'high', deps: ['AP4'] },
+      { id: 'SE4', t: 'Entrega de la orden',
+        d: 'Acción "Entregar": valida que el saldo esté en cero; si hay saldo, abre el cobro primero. Marca delivered, sella delivered_at, audita. Opción de imprimir comprobante de entrega. Es el cierre del ciclo de la prenda.',
+        h: 6, p: 'high', deps: ['SE2', 'AP7'] },
+      { id: 'SE5', t: 'Indicadores de atraso y listas sin recoger',
+        d: 'Resaltar en rojo las órdenes cuya fecha prometida ya pasó y no están entregadas. Distinguir "lista pero el cliente no ha venido" de "todavía en proceso y ya se pasó la fecha". Contador de atrasadas en el tablero y en el dashboard.',
+        h: 5, p: 'high', deps: ['SE1'] }
+    ]
+  },
+
+  // ========================================================================
+  {
+    id: 'f7b',
+    title: 'Salida de ropa — entrega por escaneo de QR (CRÍTICO)',
+    why: 'Segundo proceso del mostrador. El cliente regresa con su ticket; se escanea el QR para abrir la orden exacta, confirmar las prendas, cobrar el saldo y entregar. Cierra el ciclo entrada→salida sin buscar a mano.',
+    items: [
+      { id: 'SA1', t: 'Escaneo de QR (cámara o lector USB)',
+        d: 'Pantalla/atajo de Salida: lee el QR del ticket con la webcam (lib JS de escaneo tipo html5-qrcode/jsQR) o con lector USB tipo teclado (HID, que "teclea" el token). Resuelve el qr_token contra /api/orders/by-qr/:token y abre la orden al instante. Fallback: capturar el folio a mano si el QR no lee.',
+        h: 8, p: 'high', deps: ['AP12', 'UI1'] },
+      { id: 'SA2', t: 'Confirmación de la orden al escanear',
+        d: 'Al abrir por QR muestra la orden completa para entregar: cliente, prendas/peso, estado, total, lo pagado y el saldo. Resalta si todavía no está "Lista". Botón grande "Confirmar y entregar". Es la verificación de que las prendas que salen son las correctas.',
+        h: 6, p: 'high', deps: ['SA1'] },
+      { id: 'SA3', t: 'Cobro del saldo y cierre en la salida',
+        d: 'Si hay saldo, el flujo de salida abre el cobro (reusa CO2/F2) antes de entregar; si está liquidado, va directo. Al confirmar: marca delivered, sella delivered_at, audita el evento e imprime comprobante de entrega opcional. Cierra el ciclo de la prenda.',
+        h: 6, p: 'high', deps: ['SA2', 'CO2', 'SE4'] }
+    ]
+  },
+
+  // ========================================================================
+  {
+    id: 'f8',
+    title: 'Cobro y caja',
+    why: 'Precio, anticipo y saldo claros en todo momento, y un corte de caja al final del día que cuadre sin pelearse con la calculadora.',
+    items: [
+      { id: 'CO1', t: 'Resumen de cobro en la orden',
+        d: 'En el detalle de la orden, bloque claro: Precio (total) · Anticipo/pagos · Saldo pendiente. Con color (verde si liquidado, ámbar si hay saldo). Es lo primero que se ve al abrir una orden para entregar.',
+        h: 4, p: 'high', deps: ['AP4'] },
+      { id: 'CO2', t: 'Registrar pago / liquidar saldo',
+        d: 'Botón "Cobrar" (atajo F2): modal con el saldo precargado, monto editable (cobros parciales), método. Registra el payment y recalcula saldo al instante. Calcula y muestra el cambio si paga con efectivo mayor al saldo.',
+        h: 6, p: 'high', deps: ['CO1', 'AP7'] },
+      { id: 'CO3', t: 'Métodos de pago',
+        d: 'Efectivo, tarjeta, transferencia. Seleccionable en anticipo y en liquidación. Cada pago guarda su método para el corte. Default configurable (efectivo).',
+        h: 2, p: 'high', deps: ['AP7'] },
+      { id: 'CO4', t: 'Corte de caja del día',
+        d: 'Vista "Corte de caja": fecha, total cobrado del día desglosado por método (efectivo/tarjeta/transferencia), # de órdenes recibidas, # entregadas, saldos pendientes generados. Botón para imprimir/exportar el corte. Lo que el dueño revisa al cerrar.',
+        h: 7, p: 'high', deps: ['AP11'] }
+    ]
+  },
+
+  // ========================================================================
+  {
+    id: 'f9',
+    title: 'Impresión de ticket',
+    why: 'El ticket es el comprobante del cliente y el papel con el que regresa a recoger. Tiene que salir bien en la impresora térmica del mostrador.',
+    items: [
+      { id: 'TK1', t: 'Plantilla del ticket (con QR)',
+        d: 'Ticket con: nombre/datos del negocio (logo opcional), Folio, código QR (codifica el qr_token para abrir la salida), Nombre del cliente, Fecha de entrada, Peso total y/o Cantidad de prendas, detalle de líneas y precios, Total, Abono/Pagado, Saldo, y Fecha prometida de entrega. Leyenda configurable al pie ("Conserve su ticket, lo necesita para recoger", "No nos responsabilizamos después de 30 días").',
+        h: 6, p: 'high', deps: ['AP10', 'TK5'] },
+      { id: 'TK2', t: 'Impresión en miniprinter térmica 58/80mm',
+        d: 'REQUISITO DEL CLIENTE: el ticket debe salir bien en la miniprinter térmica del mostrador. Ancho configurable (58 o 80mm), fuente monoespaciada, corte automático. Impresión vía diálogo del SO o silenciosa a la impresora por default desde Electron. Probar con modelos comunes (Epson TM, genéricas ESC/POS USB). El QR debe quedar legible por cámara al imprimirse.',
+        h: 8, p: 'high', deps: ['TK1'] },
+      { id: 'TK3', t: 'Reimprimir ticket',
+        d: 'Desde el detalle de la orden o desde la consulta rápida: botón "Reimprimir". Útil cuando el cliente pierde el suyo. Audita el evento printed con la hora.',
+        h: 3, p: 'med', deps: ['TK1'] },
+      { id: 'TK4', t: 'Comprobante de entrega (opcional)',
+        d: 'Al entregar, opción de imprimir un comprobante corto: folio, cliente, fecha de entrega, "Pagado/Saldo $0". Sirve de acuse de que la prenda salió. Reusa la plantilla del ticket en modo entrega.',
+        h: 3, p: 'low', deps: ['TK1', 'SE4'] },
+      { id: 'TK5', t: 'Generación del código QR',
+        d: 'QR en el ticket: en modo ESC/POS lo dibuja la propia impresora (comando nativo GS ( k) desde el qr_token; en modo HTML/PDF se genera con la lib "qrcode". El QR apunta solo al token. Legible por cámara en 58/80mm.',
+        h: 4, p: 'high', deps: ['SC4'] },
+      { id: 'TK6', t: 'Impresión ESC/POS cruda + auto-configurar miniprinter',
+        d: 'Vía recomendada para térmicas: enviar ESC/POS crudo (texto + QR nativo + corte) a una cola RAW de Windows (winspool), sin depender del driver gráfico de cada marca. Botón "Detectar/crear miniprinter" que halla el puerto USB de la impresora y crea la cola (Generic/Text Only) pidiendo permiso de admin UNA vez al instalar. Selector de impresora y modo (ESC/POS | driver) en Preferencias. Empaquetar los .ps1 con asarUnpack.',
+        h: 8, p: 'high', deps: ['TK5'] }
+    ]
+  },
+
+  // ========================================================================
+  {
+    id: 'f10',
+    title: 'Consulta rápida',
+    why: 'Cuando el cliente llega a recoger, el mostrador necesita encontrar su orden en un segundo: por folio, nombre o teléfono.',
+    items: [
+      { id: 'BU1', t: 'Búsqueda por folio, nombre y teléfono',
+        d: 'La barra de consulta (UI4) busca contra órdenes y clientes. Folio exacto salta directo a la orden. Nombre o teléfono lista coincidencias. Tolerante a espacios y mayúsculas. Es la pantalla más usada del día a día.',
+        h: 4, p: 'high', deps: ['AP8', 'UI4'] },
+      { id: 'BU2', t: 'Resultados con estado y saldo',
+        d: 'Cada resultado muestra folio, cliente, estado (con color), fecha prometida y saldo pendiente. De un vistazo se sabe si está lista y si debe. Click abre la orden para entregar o cobrar.',
+        h: 3, p: 'high', deps: ['BU1'] },
+      { id: 'BU3', t: 'Acceso directo a la orden',
+        d: 'Desde el resultado, acciones rápidas: abrir, cobrar (F2), entregar, reimprimir. El recorrido recoger → cobrar → entregar se completa sin cambiar de pantalla.',
+        h: 3, p: 'med', deps: ['BU2', 'SE4', 'CO2'] }
+    ]
+  },
+
+  // ========================================================================
+  {
+    id: 'f11',
+    title: 'Dashboard sencillo',
+    why: 'Al abrir la app, el dueño quiere saber en segundos cómo va el día y el mes, y qué órdenes urgen. Nada de gráficas complejas.',
+    items: [
+      { id: 'DB1', t: 'Órdenes del día',
+        d: 'Tarjeta con las órdenes recibidas hoy (conteo) y acceso a la lista. Indica cuántas prendas entraron. Es el pulso del mostrador.',
+        h: 3, p: 'high', deps: ['AP9'] },
+      { id: 'DB2', t: 'Órdenes pendientes',
+        d: 'Conteo por estado: en proceso, listas sin recoger, y atrasadas (resaltadas). Click lleva a la lista filtrada. Evita que se acumule trabajo o prendas olvidadas.',
+        h: 4, p: 'high', deps: ['AP9', 'SE5'] },
+      { id: 'DB3', t: 'Ventas del día',
+        d: 'Tarjeta con el total cobrado hoy (suma de pagos del día). Opción de ver desglose por método. Coincide con el corte de caja.',
+        h: 3, p: 'high', deps: ['AP9'] },
+      { id: 'DB4', t: 'Ventas del mes',
+        d: 'Tarjeta con el total cobrado en el mes en curso y comparativo simple vs el mes anterior (flecha arriba/abajo). Mini-gráfica de barras por día opcional (ligera).',
+        h: 4, p: 'high', deps: ['AP9'] },
+      { id: 'DB5', t: 'Dashboard como vista por default',
+        d: 'Al abrir la app entra directo al dashboard: las 4 tarjetas (órdenes del día, pendientes, ventas del día, ventas del mes) + accesos a "Nueva orden" y a la consulta rápida en posición prominente.',
+        h: 4, p: 'high', deps: ['DB1', 'DB2', 'DB3', 'DB4'] }
+    ]
+  },
+
+  // ========================================================================
+  {
+    id: 'f12',
+    title: 'App de escritorio: empaque, respaldo y primer arranque',
+    why: 'Bonsai Lavandería es una aplicación de escritorio INDEPENDIENTE para Windows (Electron) con su propio instalador .exe, sin dependencias de licenciamiento ni de otros productos. Aquí se cierra: empaquetado, respaldo de datos y la primera experiencia de uso. Va al final.',
+    items: [
+      { id: 'PK1', t: 'Empaquetado Windows (.exe instalador con Electron)',
+        d: 'electron-builder para generar el instalador .exe de la app de escritorio. NSIS por usuario (sin permisos de administrador). Icono propio (aqua Bonsai). Rebuild de better-sqlite3 al ABI de Electron (@electron/rebuild). Asociar la extensión .blav para que al doble-click se importe. Persistir el puerto del server local (.bonsai-port).',
+        h: 10, p: 'high', deps: ['FN1'] },
+      { id: 'PK2', t: 'Respaldo automático de datos',
+        d: 'Respaldo diario/semanal/al cerrar a una carpeta configurable, con rotación. Respalda bonsai-lav.db + carpeta files/. UI en Preferencias. CRÍTICO: una lavandería no puede perder sus órdenes. Sin nube: todo local.',
+        h: 6, p: 'high', deps: ['FN2'] },
+      { id: 'PK3', t: 'Configuración del negocio y moneda',
+        d: 'En Preferencias: nombre del negocio, dirección, teléfono, logo, leyenda del ticket, prefijo de folio, días default de entrega, ancho de la miniprinter (58/80mm) y moneda (símbolo/abreviatura/nombre). Default México/MXN. Toda la UI y el ticket usan estos valores.',
+        h: 6, p: 'high' },
+      { id: 'PK4', t: 'Onboarding al primer arranque',
+        d: 'Con la base vacía: modal de bienvenida con 3 caminos: (a) "Empezar con datos demo" (lavandería ficticia con órdenes y clientes), (b) "Empezar de cero" (captura nombre del negocio, moneda y precios base), (c) "Importar .blav existente". Configura la miniprinter y el prefijo de folio.',
+        h: 8, p: 'high', deps: ['PK3'] },
+      { id: 'PK5', t: 'Datos demo para el onboarding',
+        d: 'src/db/seed.js exporta buildDemoData(): catálogo con servicios y precios, ~8 clientes, ~15 órdenes repartidas en los estados (recibidas, en proceso, listas, entregadas; algunas con abono y saldo, alguna atrasada), pagos del día para que el tablero y el corte muestren números. Datos ficticios.',
+        h: 7, p: 'high', deps: ['PK4'] },
+      { id: 'PK6', t: 'Tour guiado de 5 pasos',
+        d: 'Primer arranque con spotlight + tooltip. Pasos: 1) Tablero, 2) Entrada de ropa (atajo N), 3) Seguimiento de órdenes, 4) Salida por escaneo de QR y cobro, 5) Corte de caja. Skippable. Re-ejecutable desde Acerca de.',
+        h: 6, p: 'med', deps: ['PK4'] },
+      { id: 'PK7', t: 'Acerca de + atajos (app independiente)',
+        d: 'Modal Acerca de con: versión de la app y del esquema, atajos de teclado, botón "Volver a ver el tour". Sin referencias a licenciamiento ni a otros productos: es una app autónoma.',
+        h: 3, p: 'med', deps: ['PK4'] },
+      { id: 'PK8', t: 'Documentación mínima',
+        d: 'docs/checklist-v1.html (este archivo), CLAUDE.md (guía técnica del proyecto), README.md (instalación y uso de la app de escritorio).',
+        h: 4, p: 'low' }
+    ]
+  }
+];
+
+// ============================================================
+//  RENDER + STATE (reusa el motor del checklist de PM/FC)
+// ============================================================
+const STORAGE_KEY = 'bonsai-checklist-lav-v1';
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return { done: {}, collapsed: {}, filter: 'all' };
+}
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+function allItems() {
+  return PHASES.flatMap(ph => ph.items.map(it => ({ ...it, phaseId: ph.id })));
+}
+function findItem(id) {
+  for (const ph of PHASES) {
+    const it = ph.items.find(x => x.id === id);
+    if (it) return it;
+  }
+  return null;
+}
+function isFactoryDone(id) {
+  const it = findItem(id);
+  return !!(it && it.done);
+}
+function isDone(id) {
+  if (isFactoryDone(id)) return true;
+  return !!state.done[id];
+}
+(function cleanupFactoryEntries() {
+  let dirty = false;
+  for (const id of Object.keys(state.done)) {
+    if (isFactoryDone(id)) {
+      delete state.done[id];
+      dirty = true;
+    }
+  }
+  if (dirty) saveState();
+})();
+function depsMet(item) {
+  if (!item.deps || !item.deps.length) return true;
+  return item.deps.every(d => isDone(d));
+}
+
+function priorityLabel(p) {
+  return p === 'high' ? 'Alta' : p === 'med' ? 'Media' : 'Baja';
+}
+function priorityClass(p) {
+  return p === 'high' ? 'prio-high' : p === 'med' ? 'prio-med' : 'prio-low';
+}
+function effortLabel(h) {
+  if (h < 1) return Math.round(h * 60) + ' min';
+  if (h === Math.floor(h)) return h + ' h';
+  return h + ' h';
+}
+
+function render() {
+  const root = document.getElementById('phases');
+  root.innerHTML = '';
+
+  PHASES.forEach(ph => {
+    const total = ph.items.length;
+    const done = ph.items.filter(it => isDone(it.id)).length;
+    const phaseDone = done === total;
+    const visibleItems = ph.items.filter(it => itemMatchesFilter(it));
+    if (visibleItems.length === 0 && state.filter !== 'all') return;
+
+    const collapsed = state.collapsed[ph.id];
+    const phaseEl = document.createElement('div');
+    phaseEl.className = 'phase' + (collapsed ? ' collapsed' : '');
+    phaseEl.innerHTML = `
+      <div class="phase-head" data-phase="${ph.id}">
+        <div class="left">
+          <span class="badge ${phaseDone ? 'done' : ''}">${phaseDone ? '✓' : (PHASES.indexOf(ph)+1)}</span>
+          <div>
+            <h2>${ph.title}</h2>
+            <div class="meta">${ph.why}</div>
+          </div>
+        </div>
+        <div class="right">
+          <span class="phase-progress"><strong>${done}/${total}</strong> tareas</span>
+          <svg class="chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 8 10 12 14 8"/></svg>
+        </div>
+      </div>
+      <div class="phase-body">
+        ${visibleItems.map(it => renderItem(it)).join('')}
+      </div>
+    `;
+    root.appendChild(phaseEl);
+  });
+
+  attachListeners();
+  updateStats();
+}
+
+function renderItem(it) {
+  const done = isDone(it.id);
+  const locked = !done && !depsMet(it);
+  const depsHtml = it.deps && it.deps.length
+    ? `<div class="deps-row">
+         <span class="deps-label">Requiere</span>
+         ${it.deps.map(d => `<span class="pill dep">${d}${isDone(d) ? ' ✓' : ''}</span>`).join('')}
+       </div>`
+    : '';
+  return `
+    <div class="item ${done ? 'done' : ''} ${locked ? 'locked' : ''}" data-id="${it.id}">
+      <div class="cb-wrap"><span class="cb"></span></div>
+      <div class="id">${it.id}</div>
+      <div class="body">
+        <div class="title">${it.t}</div>
+        <div class="desc">${it.d}</div>
+      </div>
+      <div class="meta-right">
+        ${locked ? '<span class="pill lock">⏸ bloqueada</span>' : ''}
+        <span class="pill ${priorityClass(it.p)}">${priorityLabel(it.p)}</span>
+        <span class="pill eff">${effortLabel(it.h)}</span>
+      </div>
+      ${depsHtml}
+    </div>
+  `;
+}
+
+function itemMatchesFilter(it) {
+  switch (state.filter) {
+    case 'pending': return !isDone(it.id);
+    case 'done':    return isDone(it.id);
+    case 'must':    return it.p === 'high' && !isDone(it.id);
+    case 'unlocked':return !isDone(it.id) && depsMet(it);
+    default:        return true;
+  }
+}
+
+function attachListeners() {
+  document.querySelectorAll('.phase-head').forEach(h => {
+    h.addEventListener('click', () => {
+      const phid = h.dataset.phase;
+      state.collapsed[phid] = !state.collapsed[phid];
+      saveState();
+      render();
+    });
+  });
+  document.querySelectorAll('.item').forEach(el => {
+    el.addEventListener('click', () => {
+      const id = el.dataset.id;
+      if (isFactoryDone(id)) return;
+      state.done[id] = !state.done[id];
+      saveState();
+      render();
+    });
+  });
+}
+
+function updateStats() {
+  const items = allItems();
+  const total = items.length;
+  const done = items.filter(it => isDone(it.id)).length;
+  const totalEffort = items.reduce((s, it) => s + it.h, 0);
+  const doneEffort = items.filter(it => isDone(it.id)).reduce((s, it) => s + it.h, 0);
+  const remEffort = totalEffort - doneEffort;
+
+  document.getElementById('stat-count').firstChild.textContent = done;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-effort').textContent = effortLabel(remEffort);
+  const pct = totalEffort > 0 ? Math.round((doneEffort / totalEffort) * 100) : 0;
+  document.getElementById('stat-effort-pct').textContent = ` · ${pct}% del esfuerzo hecho`;
+  document.getElementById('stat-bar').style.width = pct + '%';
+
+  document.getElementById('effort-total').textContent = effortLabel(totalEffort);
+  document.getElementById('effort-days').textContent = Math.ceil(totalEffort / 6) + ' días';
+}
+
+// ============================================================
+//  CONTROLS
+// ============================================================
+document.querySelectorAll('[data-filter]').forEach(b => {
+  b.addEventListener('click', () => {
+    state.filter = b.dataset.filter;
+    saveState();
+    document.querySelectorAll('[data-filter]').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    render();
+  });
+});
+document.getElementById('btn-expand').addEventListener('click', () => {
+  PHASES.forEach(ph => delete state.collapsed[ph.id]);
+  saveState(); render();
+});
+document.getElementById('btn-collapse').addEventListener('click', () => {
+  PHASES.forEach(ph => state.collapsed[ph.id] = true);
+  saveState(); render();
+});
+document.getElementById('btn-reset').addEventListener('click', () => {
+  if (!confirm('¿Reiniciar el checklist? Se pierden todos los checks marcados.')) return;
+  state = { done: {}, collapsed: {}, filter: 'all' };
+  saveState();
+  document.querySelectorAll('[data-filter]').forEach(x => x.classList.toggle('active', x.dataset.filter === 'all'));
+  render();
+});
+
+document.querySelectorAll('[data-filter]').forEach(x => x.classList.toggle('active', x.dataset.filter === state.filter));
+render();
+</script>
+
+</body>
+</html>
